@@ -50,7 +50,7 @@ nav button:disabled{opacity:.35}
 .sum .big{font-size:34px;color:#d01052}
 .stamp{display:inline-block;border:4px solid #d01052;color:#d01052;border-radius:10px;padding:6px 14px;font-size:20px;transform:rotate(-4deg);margin:8px 0 12px}
 .pick{align-self:center;grid-row:1/3;padding:24px}
-#days{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0}
+#days{display:grid;gap:10px;margin:18px 0}
 #days button{background:#ffe38a;border-radius:18px;min-height:66px;line-height:1.2}
 #days button[aria-pressed=true]{background:#e6185d;color:#fff}
 #hold{width:100%;min-height:62px;background:#2a1230;color:#fff;position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -152,11 +152,11 @@ for(const n of['pointerdown','pointerup','touchend','click','keydown'])document.
 $('snd').onclick=()=>sound(!(on&&ac&&ac.state=='running'));
 document.addEventListener('visibilitychange',()=>{if(ac&&on)(document.hidden?ac.suspend():ac.resume()).catch(()=>{})});
 
-// next six Saturdays, at least five days away
-const days=[],d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+5);while(d.getDay()!=6)d.setDate(d.getDate()+1);
-for(let k=0;k<6;k++){const x=new Date(d);x.setDate(d.getDate()+k*7);days.push(x)}
+// the days on offer (1 January is out: the spa is closed); days that have passed drop off
+const today=new Date();today.setHours(0,0,0,0);
+const days=[[2026,11,31],[2027,0,2],[2027,0,3]].map(a=>new Date(...a,12)).filter(x=>x>=today);
 const name=x=>x.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}).replace(',','');
-let sel=null,text='';
+let sel=null,text='';if(!days.length)$('hold').lastChild.textContent='Ask me for a new day';
 $('days').innerHTML=days.map((x,i)=>`<button data-i="${i}" aria-pressed="false">${x.toLocaleDateString('en-GB',{weekday:'long'})}<br>${x.toLocaleDateString('en-GB',{day:'numeric',month:'long'})}</button>`).join('');
 $('days').onclick=e=>{const b=e.target.closest('button');if(!b)return;sel=days[b.dataset.i];[...$('days').children].forEach(c=>c.setAttribute('aria-pressed',c==b));$('hold').disabled=false;$('hold').lastChild.textContent='Hold to say yes'};
 function msg(){if(!sel)return;text=`It's a date! ${name(sel)}, 2:00 pm. Massage, creative session, drinks. I've seen the bill and I'm paying.`;$('wa').href='https://wa.me/?text='+encodeURIComponent(text)}
