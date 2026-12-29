@@ -93,7 +93,7 @@ nav button:disabled{opacity:.35}
 
 <section aria-label="Choose the day"><div class="card pick"><div id="choose"><h2>Now pick our day</h2><p>That's your only job. Well, that and the bill.</p><div id="days"></div><button id="hold" disabled><i></i><span>Choose a day first</span></button></div><div id="done" hidden><h2 tabindex="-1" id="yes">It's a date!</h2><div id="ticket"><div>Admit two</div><div class="big" id="tday"></div><p>2:00 pm couples massage<br>4:00 pm creative session<br>7:00 pm drinks</p></div><a class="wa" id="wa" target="_blank" rel="noopener">Tell me on WhatsApp</a><button class="txt" id="copy">Copy the message instead</button><button class="txt" id="redo">Change the day</button></div></div></section>
 </main>
-<button id="snd" aria-label="Music" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="#2a1230" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6h4l5 4V5L7 9z" fill="#2a1230"/><path class="on" d="M16 9q3 3 0 6M19 6q6 6 0 12"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+<button id="snd" aria-label="Music" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="#2a1230" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6h4l5 4V5L7 9z" fill="#2a1230"/><path class="on" d="M16 9q3 3 0 6M19 6q6 6 0 12"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
 <nav aria-label="Slides"><button id="prev" aria-label="Previous">←</button><div id="bar" aria-hidden="true"></div><button id="next" aria-label="Next">→</button></nav>
 
 <script>
@@ -141,16 +141,16 @@ addEventListener('keydown',e=>{if(e.key=='ArrowRight'||e.key=='ArrowLeft'){e.pre
 paint();
 
 // original tune in music.mp3 (made by make_tune.py); 2.0s to 21.2s repeats exactly
-let ready=null,on=false,wait=false;
-const load=()=>ready||(ready=fetch('music.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}));
-function sound(v){on=v;$('snd').setAttribute('aria-pressed',v);
- try{if(v&&!ac){ac=new(window.AudioContext||webkitAudioContext)();lp=ac.createBiquadFilter();lp.type='lowpass';const g=ac.createGain();g.gain.setValueAtTime(0,ac.currentTime);lp.connect(g).connect(ac.destination);tone(cur);
-  load().then(b=>ac.decodeAudioData(b)).then(b=>{const x=ac.createBufferSource();x.buffer=b;x.loop=true;x.loopStart=2;x.loopEnd=21.2;x.connect(lp);x.start();g.gain.setTargetAtTime(.55,ac.currentTime,.6)}).catch(()=>{$('snd').hidden=true})}
- if(ac)v?ac.resume():ac.suspend()}catch(e){$('snd').hidden=true}}
-$('snd').onclick=e=>{e.stopPropagation();wait=true;sound(!on)};
-document.addEventListener('click',()=>{if(!wait){wait=true;sound(true)}});
-document.addEventListener('visibilitychange',()=>{if(ac&&on)document.hidden?ac.suspend():ac.resume()});
-setTimeout(()=>load().catch(()=>{}),600);
+// sound is on by default: it plays at once where the browser allows it, otherwise at the first touch, click or key
+let on=true;
+const mute=()=>$('snd').hidden=true;
+function sound(v){on=v;$('snd').setAttribute('aria-pressed',v);if(ac)(v?ac.resume():ac.suspend()).catch(()=>{})}
+try{ac=new(window.AudioContext||webkitAudioContext)();lp=ac.createBiquadFilter();lp.type='lowpass';const g=ac.createGain();g.gain.value=0;lp.connect(g).connect(ac.destination);tone(cur);
+ fetch('music.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b)).then(b=>{const x=ac.createBufferSource();x.buffer=b;x.loop=true;x.loopStart=2;x.loopEnd=21.2;x.connect(lp);x.start();g.gain.setTargetAtTime(.55,ac.currentTime,.4)}).catch(mute);
+ sound(true)}catch(e){mute()}
+for(const n of['pointerdown','pointerup','touchend','click','keydown'])document.addEventListener(n,e=>{if(on&&ac&&ac.state!='running'&&!document.hidden&&!(e.target.closest&&e.target.closest('#snd')))ac.resume().catch(()=>{})},{passive:true});
+$('snd').onclick=()=>sound(!(on&&ac&&ac.state=='running'));
+document.addEventListener('visibilitychange',()=>{if(ac&&on)(document.hidden?ac.suspend():ac.resume()).catch(()=>{})});
 
 // next six Saturdays, at least five days away
 const days=[],d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+5);while(d.getDay()!=6)d.setDate(d.getDate()+1);
